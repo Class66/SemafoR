@@ -16,22 +16,26 @@ export function ConnectedSemaphore({
   semaphore,
   selectedSemaphore
 }: Props) {
+  const isSelected =
+    semaphore.type === selectedSemaphore?.type &&
+    semaphore.number === selectedSemaphore?.number
+
   return (
     <div
-      onClick={setSemaphoreHandler}
       className={classNames(styles.connectedSemaphore, {
-        [styles.connectedSemaphoreSelected]:
-          semaphore.type === selectedSemaphore?.type &&
-          semaphore.number === selectedSemaphore?.number
+        [styles.connectedSemaphoreSelected]: isSelected
       })}
     >
       <Semaphore
-        setSignalHandler={() => {}}
         signalType={semaphore.signal}
         semaphoreType={semaphore.type}
         className={styles.semaphore}
       />
-      <button>
+      <button
+        type="button"
+        aria-pressed={isSelected}
+        onClick={setSemaphoreHandler}
+      >
         {semaphore.label ?? `${semaphore.type}${semaphore.number}`}
       </button>
     </div>
