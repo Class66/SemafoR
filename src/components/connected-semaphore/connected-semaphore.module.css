@@ -1,4 +1,5 @@
 .connectedSemaphore {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -15,6 +16,14 @@
   margin: -12px 0 15px;
   width: 50px;
   overflow-wrap: break-word;
+}
+
+/* Rozciąga obszar kliknięcia przycisku na całą kartę */
+.connectedSemaphore button::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 25px;
 }
 
 .connectedSemaphore .semaphore:hover {

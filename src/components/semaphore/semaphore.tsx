@@ -25,7 +25,7 @@ const getSignalDefinition = <T extends object>(
 ) => (hasOwnKey(definitions, signalType) ? definitions[signalType] : undefined)
 
 type SemaphoreProps = {
-  setSignalHandler: (signalType: SignalName) => void
+  setSignalHandler?: (signalType: SignalName) => void
   signalType: SignalName
   semaphoreType: SemaphoreType
   className?: string
@@ -860,14 +860,23 @@ export function Semaphore({
     }
   }
 
+  const isSelected = selectedSemaphore?.signal === signalType
+  const semaphoreClassName = classNames(styles.semaphore, className, {
+    [styles.semaphoreSelected]: isSelected
+  })
+
+  if (!setSignalHandler) {
+    return <div className={semaphoreClassName}>{displaySignals()}</div>
+  }
+
   return (
-    <div
-      className={classNames(styles.semaphore, className, {
-        [styles.semaphoreSelected]: selectedSemaphore?.signal === signalType
-      })}
+    <button
+      type="button"
+      className={semaphoreClassName}
+      aria-pressed={isSelected}
       onClick={() => setSignalHandler(signalType)}
     >
       {displaySignals()}
-    </div>
+    </button>
   )
 }
