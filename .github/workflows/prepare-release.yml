@@ -1,0 +1,65 @@
+name: Prepare release
+
+# Run on demand by a maintainer: opens the release PR, publishes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New version: X.Y.Z, patch, minor or major'
+        required: true
+        default: patch
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: prepare-release
+
+jobs:
+  prepare:
+    name: Open release PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # A PR opened with the default GITHUB_TOKEN does not run CI by itself.
+      # Add a RELEASE_TOKEN secret (fine-grained PAT) to avoid that.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+
+      - name: Open release PR
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+
+          current=$(node -p "require('./package.json').version")
+          npm version "$VERSION" --no-git-tag-version --ignore-scripts
+          new=$(node -p "require('./package.json').version")
+
+          highest=$(printf '%s\n' "$current" "$new" | sort -V | tail -n 1)
+          [[ "$new" != "$current" && "$highest" == "$new" ]] ||
+            fail "Version $new must be greater than $current"
+
+          # Older releases were tagged without the "v" prefix.
+          [[ -z "$(git ls-remote origin "refs/tags/v$new" "refs/tags/$new")" ]] ||
+            fail "Version $new is already tagged"
+
+          entries=$(awk '/^## /{f=($2=="Unreleased");next} f && !/^###/ && NF' CHANGELOG.md)
+          [[ -n "$entries" ]] || fail 'Nothing to release: "## Unreleased" is empty'
+          sed -i "s/^## Unreleased.*/## Unreleased\n\n## $new — $(date +%F)/" CHANGELOG.md
+
+          branch="release-$new"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --create "$branch"
+          git commit --all --message "release $new"
+          git push origin "$branch"
+
+          gh pr create --base main --head "$branch" --title "release $new" \
+            --body "Add an intro sentence under \`## $new\` in \`CHANGELOG.md\`, review and merge. The **Release** workflow then creates the tag \`v$new\` and the GitHub Release."

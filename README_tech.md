@@ -79,6 +79,25 @@ Nieznany semafor lub sygnał w adresie żądania skutkuje odpowiedzią HTTP `404
 
 VS Code ma skonfigurowany Oxfmt jako formatter przy zapisie. Wymaga to rozszerzenia **Oxc** (`oxc.oxc-vscode`).
 
+## Wydawanie nowej wersji
+
+Merge feature PR do `main` niczego nie wydaje. Każdy feature PR dopisuje swoją zmianę w `CHANGELOG.md` pod `## Unreleased`; wpisy czekają tam, aż maintainer zdecyduje o wydaniu.
+
+1. Uruchom workflow **Prepare release** (GitHub → Actions → Run workflow) i podaj wersję: `X.Y.Z`, `patch`, `minor` lub `major`. Z terminala: `gh workflow run prepare-release.yml -f version=patch`.
+   Powstaje branch `release-X.Y.Z` z nową wersją w `package.json` i `package-lock.json`, nagłówkiem `## X.Y.Z — data` w `CHANGELOG.md` oraz Release PR.
+2. W Release PR dopisz zdanie wstępu pod nowym nagłówkiem w `CHANGELOG.md`, zrób review i zmerguj.
+3. Workflow **Release** startuje sam: tworzy tag `vX.Y.Z` i GitHub Release z sekcją z `CHANGELOG.md`.
+
+Jeśli workflow **Release** się nie uruchomił albo zakończył błędem, wystartuj go ręcznie: `gh workflow run release.yml`.
+
+**Prepare release** przerywa pracę, gdy wersja nie jest większa od obecnej, tag już istnieje albo sekcja `Unreleased` jest pusta.
+
+### Konfiguracja repozytorium
+
+| Nazwa                | Rodzaj (Settings → Secrets and variables → Actions) | Do czego służy |
+| -------------------- | --------------------------------------------------- | -------------- |
+| `RELEASE_TOKEN`      | secret (opcjonalny) | Fine-grained PAT z prawem zapisu do `Contents` i `Pull requests`. Bez niego CI nie rusza samo na Release PR – trzeba go zamknąć i otworzyć ponownie. |
+
 ## Uruchamianie
 
 Zainstaluj zależności poleceniem `npm install`. Przed uruchomieniem sterownika podłącz Arduino i wgraj firmware StandardFirmataPlus. Sterownik wraz z API Express uruchom poleceniem `npm run steering`, a interfejs użytkownika w osobnym terminalu poleceniem `npm run dev`. W systemie Windows odpowiadają im skrypty `start-steering.bat` i `start-ui.bat`.
