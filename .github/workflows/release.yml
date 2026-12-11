@@ -1,0 +1,50 @@
+name: Release
+
+# Starts by itself when a release PR is merged. Can also be run by hand,
+# e.g. when the automatic run failed.
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    name: Tag and publish
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged &&
+      startsWith(github.event.pull_request.head.ref, 'release-') &&
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || 'main' }}
+
+      - name: Create tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+
+          # The "## X.Y.Z — date" section of the changelog.
+          notes=$(awk -v v="$version" '/^## /{f=($2==v);next} f' CHANGELOG.md)
+          if [[ -z "$notes" ]]; then
+            echo "::error::CHANGELOG.md has no section for version $version"
+            exit 1
+          fi
+
+          # Creates the tag together with the release.
+          gh release create "v$version" \
+            --target "$(git rev-parse HEAD)" \
+            --title "SemafoR $version" \
+            --notes "$notes"
