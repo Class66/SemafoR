@@ -5,4 +5,6 @@ described in [GitHub Releases](https://github.com/Class66/SemafoR/releases).
 
 ## Unreleased
 
+## 2.0.4 — 2026-12-11
+
 - Automated releases: the "Prepare release" and "Release" workflows.
